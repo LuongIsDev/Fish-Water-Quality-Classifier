@@ -1,0 +1,13 @@
+MODEL: KNN
+Thời gian huấn luyện: 0.06 s
+Độ chính xác (Accuracy): 0.9896
+
+Báo cáo phân loại (Classification Report):
+              precision    recall  f1-score   support
+
+           0       0.99      0.99      0.99     12268
+           1       0.97      0.97      0.97      2684
+
+    accuracy                           0.99     14952
+   macro avg       0.98      0.98      0.98     14952
+weighted avg       0.99      0.99      0.99     14952

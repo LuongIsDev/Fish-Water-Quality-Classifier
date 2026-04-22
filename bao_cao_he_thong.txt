@@ -1,0 +1,89 @@
+BÁO CÁO KỸ THUẬT CHI TIẾT: HỆ THỐNG PHÂN LOẠI CHẤT LƯỢNG NƯỚC NUÔI TÔM BẰNG MACHINE LEARNING
+(Tài liệu hỗ trợ viết Báo cáo/Khóa luận - Không chứa mã nguồn)
+
+=============================================================================
+PHẦN 1: TỔNG QUAN BÀI TOÁN VÀ MỤC TIÊU (PROBLEM STATEMENT)
+=============================================================================
+
+1.1. Bối cảnh và Đặt vấn đề
+Nuôi trồng thủy sản, đặc biệt là nuôi tôm, đòi hỏi sự giám sát cực kỳ nghiêm ngặt về chất lượng môi trường nước. Các chỉ số lý hóa (như pH, độ mặn, lượng oxy hòa tan, nhiệt độ, độ đục...) biến động liên tục và có mối quan hệ phi tuyến tính phức tạp, ảnh hưởng trực tiếp đến sự sinh trưởng, tỷ lệ sống sót và năng suất tôm.
+Việc đánh giá chất lượng nước theo cách thủ công dựa trên kinh nghiệm hoặc đo lường đơn lẻ từng chỉ số thường chậm trễ, thiếu tính toàn diện và dễ dẫn đến sai sót. Do đó, bài toán đặt ra là cần một hệ thống tự động, có khả năng học từ dữ liệu lịch sử để dự đoán và phân loại tổng hợp chất lượng nước (Ví dụ: Nước an toàn / Nước ô nhiễm) một cách chính xác, theo thời gian thực.
+
+1.2. Mục tiêu hệ thống
+- Xây dựng một Pipeline Học máy (Machine Learning) chuẩn mực tự động hóa từ khâu tiền xử lý dữ liệu đến huấn luyện và đánh giá.
+- Đưa vào thử nghiệm, tinh chỉnh và so sánh toàn diện 10 thuật toán Học máy khác nhau: từ các thuật toán kinh điển (Logistic Regression, KNN) đến các công nghệ tối tân nhất hiện nay (XGBoost, LightGBM).
+- Cung cấp bộ công cụ trực quan hóa (Learning Curve, ROC, Confusion Matrix) để hỗ trợ phân tích định lượng về hiệu năng của các mô hình.
+
+=============================================================================
+PHẦN 2: KỸ THUẬT XỬ LÝ DỮ LIỆU (DATA ENGINEERING)
+=============================================================================
+
+Dữ liệu đầu vào (Dataset2222222.csv) chứa các chỉ số quan trắc. Tuy nhiên, dữ liệu thô thường chứa nhiễu, thiếu sót và khác biệt về thang đo, bắt buộc phải có bước tiền xử lý chuyên sâu.
+
+2.1. Tinh giản Đặc trưng (Feature Selection / Dimensionality Reduction)
+Hệ thống loại bỏ các cột định danh hoặc mang tính thời gian không đóng góp trực tiếp vào tính chất hóa lý của nước như `station` (trạm đo), `Date` (Ngày), `Time` (Giờ). Việc loại bỏ này giúp mô hình giảm nhiễu (noise), tránh học phải những quy luật giả (spurious correlations) và giảm độ phức tạp tính toán.
+
+2.2. Xử lý Dữ liệu khuyết thiếu (Missing Value Imputation)
+Trong thực tế đo lường cảm biến, việc mất mát tín hiệu dẫn đến các giá trị rỗng (NaN) là không thể tránh khỏi.
+- Kỹ thuật áp dụng: Median Imputation (Điền giá trị trung vị).
+- Lý do kỹ thuật: Thay vì dùng giá trị Trung bình (Mean) dễ bị bóp méo bởi các giá trị ngoại lai (Outliers - ví dụ một cảm biến lỗi đo ra giá trị pH = 99), Trung vị (Median) thể hiện tính ổn định (robustness) cao hơn nhiều đối với dữ liệu quan trắc môi trường.
+
+2.3. Chuẩn hóa thang đo (Data Scaling / Standardization)
+Các đặc trưng môi trường có đơn vị và biên độ hoàn toàn khác nhau.
+- Kỹ thuật áp dụng: StandardScaler.
+- Cơ chế: Đưa từng đặc trưng về phân phối chuẩn có giá trị trung bình (mean) bằng 0 và độ lệch chuẩn (standard deviation) bằng 1.
+- Lý do kỹ thuật: Rất nhiều thuật toán (như KNN, SVM, Logistic Regression) nhạy cảm với thang đo. Nếu không chuẩn hóa, đặc trưng có biên độ lớn sẽ "áp đảo" các đặc trưng nhỏ, làm sai lệch kết quả dự đoán.
+
+2.4. Chiến lược Phân chia Dữ liệu (Stratified Train-Test Split)
+Hệ thống chia dữ liệu theo tỷ lệ 80/20 (80% Huấn luyện, 20% Kiểm định).
+- Kỹ thuật áp dụng: Phân tầng (Stratified).
+- Lý do kỹ thuật: Trong thực tế, tỷ lệ giữa lớp "An toàn" và "Nguy hiểm" có thể không cân bằng. Kỹ thuật chia phân tầng đảm bảo phân bố nhãn ở tập Train và Test là hoàn toàn giống nhau, tránh tình trạng mô hình bị học thiên vị.
+
+=============================================================================
+PHẦN 3: CÁC THUẬT TOÁN HỌC MÁY ỨNG DỤNG VÀ THIẾT KẾ CẤU HÌNH
+=============================================================================
+Hệ thống tiến hành so sánh 10 thuật toán đại diện cho toàn bộ các trường phái Machine Learning phân loại:
+
+3.1. Nhóm thuật toán Xác suất & Tuyến tính
+- Logistic Regression (Hồi quy Logistic): Thuật toán cơ bản, thiết lập vòng lặp hội tụ tối đa (max_iter = 1000) để đảm bảo độ chính xác cho bộ dữ liệu lớn. Thường dùng làm mốc cơ sở (baseline).
+- Naive Bayes (GaussianNB): Thuật toán dựa trên định lý Bayes giả định các đặc trưng độc lập với nhau theo phân phối chuẩn. Tốc độ huấn luyện cực kỳ nhanh và có khả năng chống nhiễu tốt.
+
+3.2. Nhóm thuật toán Biên phân lớp & Khoảng cách
+- K-Nearest Neighbors (KNN): Học dựa trên quan sát không gian. Cấu hình k=5, kết hợp phương pháp tính trọng số láng giềng theo nghịch đảo khoảng cách (weights='distance') để dự đoán tự nhiên hơn.
+- Support Vector Machine (SVM): Ánh xạ dữ liệu bằng hạt nhân RBF (kernel='rbf') để giải quyết bài toán phân loại phi tuyến. Do độ phức tạp tính toán O(N^2) đến O(N^3), hệ thống tự động Subsample giới hạn tối đa 15.000 dòng dữ liệu để tránh quá tải bộ nhớ.
+
+3.3. Nhóm thuật toán Cây & Tập hợp (Tree-based & Bagging Ensemble)
+- Decision Tree (Cây quyết định): Sử dụng cấu trúc rẽ nhánh (if-else) theo từng đặc trưng (ví dụ: pH > 7?). Thuật toán có khả năng diễn giải rất cao để người dùng hiểu logic hoạt động.
+- Random Forest (Rừng ngẫu nhiên): Sinh ra 100 cây quyết định độc lập (n_estimators=100) để bình chọn kết quả. Đây là phương pháp Bagging giúp giảm triệt để hiện tượng học vẹt (Overfitting) mà không cần can thiệp quá sâu vào dữ liệu.
+
+3.4. Nhóm thuật toán Tăng cường (Boosting Algorithms) - Hiệu năng cao
+Đây là họ thuật toán mạnh nhất cho dữ liệu bảng, nơi cây quyết định sau sẽ "học lại" phần lỗi của cây trước:
+- AdaBoost: Cấu hình với 50 bộ ước lượng (n_estimators=50). Mô hình tập trung nâng cao trọng số của những quan trắc bị phân loại sai ở lần học trước đó.
+- Gradient Boosting: Thuật toán tối ưu trực tiếp bằng đạo hàm (hàm suy hao), chậm hơn nhưng rất mạnh mẽ và ổn định.
+- XGBoost (Extreme Gradient Boosting): Giải pháp State-of-the-Art (Tiên tiến nhất). Thuật toán được tinh chỉnh phần cứng, có cơ chế Regularization để phạt các cây quá phức tạp. Ở bài toán này XGBoost cho ra tốc độ huấn luyện siêu nhanh và độ chính xác gần như tuyệt đối.
+- LightGBM: Thuật toán của Microsoft. Phát triển cây theo chiều sâu lá (leaf-wise) thay vì cấp độ (level-wise). Tiêu thụ cực ít RAM và nhanh hơn bất kì mô hình nào khác khi xử lý dữ liệu lớn (Big Data).
+
+=============================================================================
+PHẦN 4: HỆ THỐNG ĐÁNH GIÁ (EVALUATION METRICS & DIAGNOSTICS)
+=============================================================================
+Hệ thống sử dụng các bộ tiêu chuẩn khắt khe để tránh ảo giác dữ liệu:
+
+4.1. Báo cáo phân loại (Classification Report)
+- Precision (Độ chuẩn xác): Tỷ lệ dự đoán đúng trong số các mẫu ĐƯỢC DỰ ĐOÁN là Positive. (Hạn chế báo động giả).
+- Recall (Độ bao phủ): Tỷ lệ dự đoán đúng trong tổng số CÁC MẪU THỰC SỰ là Positive. (Hạn chế bỏ sót, rất quan trọng trong cảnh báo chất lượng nước kém).
+- F1-Score: Trung bình điều hòa giữa Precision và Recall.
+
+4.2. Chẩn đoán Đường cong Học tập (Learning Curve Analysis)
+Sử dụng K-Fold Cross Validation. Đánh giá tỷ lệ quá khớp (Overfitting) và thiếu khớp (Underfitting) bằng cách tăng dần lượng dữ liệu được nạp vào mô hình (10% - 100%).
+
+4.3. Ma trận Nhầm lẫn (Confusion Matrix)
+Chuyển hóa kết quả thành ma trận nhiệt (Heatmap). Nó vạch trần "điểm mù" của mô hình: chỉ ra rõ ràng số lượng False Positives (Dự báo nước an toàn nhưng thực tế độc hại) và False Negatives (Dự báo độc hại nhưng thực tế an toàn).
+
+4.4. Đường cong ROC và Diện tích dưới đường cong (AUC)
+Chỉ số AUC càng lớn (gần 1.0) chứng minh mô hình có năng lực phân tách các nhãn cực kỳ tốt. Đối với XGBoost hay LightGBM, đường ROC thường rất sát viền trái trên (Góc 1.0), chứng minh sức mạnh của Boosting algorithm.
+
+=============================================================================
+PHẦN 5: TRIỂN KHAI VÀ ĐÓNG GÓI (MODEL DEPLOYMENT & PIPELINE)
+=============================================================================
+Tính ứng dụng thực tế được thể hiện thông qua quy trình đóng gói. Toàn bộ Pipeline (Bao gồm Bộ điền khuyết Imputer, Bộ chuẩn hóa Scaler, và Mô hình dự đoán) đều được serialize (tuần tự hóa) lưu trữ dưới định dạng `.pkl` nhờ thư viện `joblib`.
+Kỹ thuật này đảm bảo tính "Reproducibility" (Khả năng tái tạo): Khi hệ thống cảm biến IOT tại ao tôm truyền chuỗi dữ liệu mới về, máy chủ chỉ cần nạp các tệp `.pkl` này để tiền xử lý và phán đoán chất lượng nước lập tức trong vài mili-giây mà không bao giờ cần phải Train lại từ đầu.
